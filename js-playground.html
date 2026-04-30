@@ -1,0 +1,895 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>JS Coding Playground</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <!-- CodeMirror CSS -->
+  <link
+    rel="stylesheet"
+    href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.css"
+  />
+  <link
+    rel="stylesheet"
+    href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/theme/dracula.min.css"
+  />
+  <link
+    rel="stylesheet"
+    href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/hint/show-hint.min.css"
+  />
+
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: #121212;
+      color: #eee;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    header {
+      padding: 12px 20px;
+      background: #1e1e1e;
+      border-bottom: 1px solid #333;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    header h1 {
+      margin: 0;
+      font-size: 18px;
+    }
+
+    header small {
+      opacity: 0.8;
+      font-size: 12px;
+    }
+
+    .layout {
+      flex: 1;
+      display: flex;
+      min-height: 0;
+    }
+
+    .sidebar {
+      width: 260px;
+      background: #181818;
+      border-right: 1px solid #333;
+      padding: 12px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .sidebar h2 {
+      font-size: 13px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #aaa;
+      margin-top: 0;
+      margin-bottom: 6px;
+    }
+
+    #question-list {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .question-link {
+      font-size: 13px;
+      padding: 6px 8px;
+      border-radius: 4px;
+      cursor: pointer;
+      color: #f5f5f5;
+    }
+
+    .question-link:hover {
+      background: #262626;
+    }
+
+    .question-link.active {
+      background: #dd0031;
+      color: #fff;
+    }
+
+    .add-question {
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px solid #333;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .add-question label {
+      font-size: 11px;
+      color: #aaa;
+    }
+
+    .add-question input {
+      width: 100%;
+      padding: 6px 8px;
+      border-radius: 4px;
+      border: 1px solid #444;
+      background: #101010;
+      color: #eee;
+      font-size: 12px;
+    }
+
+    .add-question input:focus {
+      outline: none;
+      border-color: #dd0031;
+    }
+
+    .add-question button {
+      align-self: flex-start;
+      padding: 6px 10px;
+      font-size: 12px;
+      border-radius: 4px;
+      border: none;
+      cursor: pointer;
+      background: #1976d2;
+      color: #fff;
+    }
+
+    .add-question button:hover {
+      background: #1565c0;
+    }
+
+    .main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    .editor-header {
+      padding: 8px 12px;
+      background: #181818;
+      border-bottom: 1px solid #333;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13px;
+    }
+
+    .editor-header span {
+      opacity: 0.85;
+    }
+
+    .editor-buttons {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .btn {
+      padding: 6px 12px;
+      border-radius: 4px;
+      border: none;
+      font-size: 13px;
+      cursor: pointer;
+    }
+
+    .btn-run {
+      background: #00c853;
+      color: #fff;
+    }
+
+    .btn-run:hover {
+      background: #00a744;
+    }
+
+    .btn-clear {
+      background: #424242;
+      color: #f5f5f5;
+    }
+
+    .btn-clear:hover {
+      background: #555;
+    }
+
+    /* Side-by-side editor + console layout */
+    .editor-layout {
+      flex: 1;
+      display: flex;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    .editor-pane {
+      width: 70%;
+      min-width: 200px;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .console-pane {
+      width: 30%;
+      min-width: 150px;
+      background: #0b0b0b;
+      border-left: 1px solid #333;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .resizer {
+      width: 5px;
+      cursor: col-resize;
+      background: #333;
+      transition: background 0.2s ease;
+    }
+
+    .resizer:hover {
+      background: #666;
+    }
+
+    .CodeMirror {
+      height: 100% !important;
+      font-size: 14px;
+    }
+
+    .output {
+      flex: 1;
+      padding: 8px 10px;
+      font-family: monospace;
+      font-size: 13px;
+      overflow-y: auto;
+      white-space: pre-wrap;
+    }
+
+    .output-title {
+      font-size: 12px;
+      color: #aaa;
+      margin-bottom: 4px;
+    }
+
+    .log {
+      color: #e0e0e0;
+    }
+
+    .error {
+      color: #ff5252;
+    }
+
+    @media (max-width: 768px) {
+      .layout {
+        flex-direction: column;
+      }
+      .sidebar {
+        width: 100%;
+        border-right: none;
+        border-bottom: 1px solid #333;
+      }
+
+      /* Stack editor + console vertically on small screens */
+      .editor-layout {
+        flex-direction: column;
+      }
+
+      .resizer {
+        height: 5px;
+        width: 100%;
+        cursor: row-resize;
+      }
+
+      .editor-pane,
+      .console-pane {
+        width: 100% !important;
+        height: 50%;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>JavaScript Coding Playground</h1>
+      <small>Interactive editor for your interview coding questions</small>
+    </div>
+  </header>
+
+  <div class="layout">
+    <!-- LEFT: Question list -->
+    <aside class="sidebar">
+      <h2>Questions</h2>
+      <div id="question-list"></div>
+
+      <div class="add-question">
+        <label for="new-question-title">Add your own question</label>
+        <input id="new-question-title" type="text" placeholder="e.g. Implement custom sort()" />
+        <button id="add-question-btn">Add Question</button>
+      </div>
+    </aside>
+
+    <!-- RIGHT: Editor + Output -->
+    <main class="main">
+      <div class="editor-header">
+        <span id="question-title">Select or add a question</span>
+        <div class="editor-buttons">
+          <button class="btn btn-run" id="run-btn">Run (Ctrl+Enter)</button>
+          <button class="btn btn-clear" id="clear-output-btn">Clear Output</button>
+        </div>
+      </div>
+
+      <div class="editor-layout">
+        <div class="editor-pane">
+          <textarea id="code-editor"></textarea>
+        </div>
+
+        <div class="resizer" id="dragbar"></div>
+
+        <div class="console-pane">
+          <div class="output" id="output">
+            <div class="output-title">Console output:</div>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- CodeMirror JS -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/javascript/javascript.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/edit/closebrackets.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/edit/matchbrackets.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/hint/show-hint.min.js"></script>
+
+  <script>
+    // Default questions (seed data)
+    const defaultQuestions = {
+      q1: {
+        title: "1. Reverse a string without using reverse()",
+        code: `// Reverse a string without using reverse()
+function reverse(str) {
+  let result = "";
+  for (let char of str) {
+    result = char + result;
+  }
+  return result;
+}
+
+console.log(reverse("Bhavesh"));`
+      },
+      q2: {
+        title: "2. Flatten a deeply nested array",
+        code: `// Flatten a deeply nested array
+function flatten(arr) {
+  return arr.reduce((acc, curr) => {
+    return acc.concat(Array.isArray(curr) ? flatten(curr) : curr);
+  }, []);
+}
+
+console.log(flatten([1, [2, [3, 4], 5], 6]));`
+      },
+      q3: {
+        title: "3. Implement Array.prototype.map",
+        code: `// Implement Array.prototype.map
+Array.prototype.myMap = function(callback) {
+  const result = [];
+  for (let i = 0; i < this.length; i++) {
+    result.push(callback(this[i], i, this));
+  }
+  return result;
+};
+
+console.log([1, 2, 3].myMap(n => n * 2));`
+      },
+      q4: {
+        title: "4. Implement debounce()",
+        code: `// Implement debounce()
+function debounce(fn, delay) {
+  let timer;
+  return function(...args) {
+    clearTimeout(timer);
+    timer = setTimeout(() => fn.apply(this, args), delay);
+  };
+}
+
+const log = debounce((value) => console.log("Search:", value), 300);
+log("hello");`
+      },
+      q5: {
+        title: "5. Implement throttle()",
+        code: `// Implement throttle()
+function throttle(fn, limit) {
+  let inProgress = false;
+  return function(...args) {
+    if (!inProgress) {
+      fn.apply(this, args);
+      inProgress = true;
+      setTimeout(() => (inProgress = false), limit);
+    }
+  };
+}
+
+const log = throttle(() => console.log("Scroll fired"), 1000);
+log();`
+      },
+      q6: {
+        title: "6. Deep compare two objects",
+        code: `// Deep compare two objects
+function deepEqual(a, b) {
+  if (a === b) return true;
+  if (typeof a !== "object" || typeof b !== "object") return false;
+
+  const keysA = Object.keys(a);
+  const keysB = Object.keys(b);
+
+  if (keysA.length !== keysB.length) return false;
+
+  for (let key of keysA) {
+    if (!deepEqual(a[key], b[key])) return false;
+  }
+  return true;
+}
+
+console.log(deepEqual({a:1, b:{c:2}}, {a:1, b:{c:2}}));`
+      },
+      q7: {
+        title: "7. Currying a function",
+        code: `// Implement curry()
+function curry(fn) {
+  return function curried(...args) {
+    if (args.length >= fn.length) return fn(...args);
+    return (...next) => curried(...args, ...next);
+  };
+}
+
+function add(a, b, c) { return a + b + c; }
+
+const curriedAdd = curry(add);
+console.log(curriedAdd(1)(2)(3));`
+      },
+      q8: {
+        title: "8. Create a simple EventEmitter",
+        code: `// Simple EventEmitter
+class EventEmitter {
+  constructor() { this.events = {}; }
+
+  on(event, listener) {
+    (this.events[event] = this.events[event] || []).push(listener);
+  }
+
+  emit(event, data) {
+    (this.events[event] || []).forEach(fn => fn(data));
+  }
+
+  off(event, listener) {
+    this.events[event] =
+      (this.events[event] || []).filter(fn => fn !== listener);
+  }
+}
+
+const bus = new EventEmitter();
+bus.on("hello", (name) => console.log("Hi", name));
+bus.emit("hello", "Bhavesh");`
+      },
+      q9: {
+        title: "9. Promise retry logic",
+        code: `// Promise retry helper
+function retry(fn, retries = 3) {
+  return fn().catch(err => {
+    if (retries === 0) throw err;
+    return retry(fn, retries - 1);
+  });
+}
+
+let count = 0;
+retry(() => {
+  return new Promise((resolve, reject) => {
+    count++;
+    console.log("Attempt", count);
+    if (count < 3) reject(new Error("Fail"));
+    else resolve("Success on attempt " + count);
+  });
+}).then(console.log).catch(console.error);`
+      },
+      q10: {
+        title: "10. groupBy an array of objects",
+        code: `// groupBy implementation
+function groupBy(arr, key) {
+  return arr.reduce((acc, obj) => {
+    const value = obj[key];
+    acc[value] = acc[value] || [];
+    acc[value].push(obj);
+    return acc;
+  }, {});
+}
+
+console.log(groupBy([
+  {id: 1, type: "a"},
+  {id: 2, type: "b"},
+  {id: 3, type: "a"}
+], "type"));`
+      },
+      q11: {
+        title: "11. Implement memoization",
+        code: `// Simple memoize()
+function memoize(fn) {
+  const cache = {};
+  return function(n) {
+    if (cache[n]) return cache[n];
+    cache[n] = fn(n);
+    return cache[n];
+  };
+}
+
+const slowSquare = n => {
+  console.log("calculating...");
+  return n * n;
+};
+
+const memoSquare = memoize(slowSquare);
+console.log(memoSquare(5));
+console.log(memoSquare(5));`
+      },
+      q12: {
+        title: "12. Check if string is an anagram",
+        code: `// Check if two strings are anagrams
+function isAnagram(a, b) {
+  return a.split('').sort().join('') ===
+         b.split('').sort().join('');
+}
+
+console.log(isAnagram("silent", "listen"));
+console.log(isAnagram("hello", "world"));`
+      },
+      q13: {
+        title: "13. Find the missing number in 1..n",
+        code: `// Find missing number in 1..n
+function missing(arr) {
+  const n = arr.length + 1;
+  const sum = (n * (n + 1)) / 2;
+  return sum - arr.reduce((a, b) => a + b, 0);
+}
+
+console.log(missing([1, 2, 4, 5]));`
+      },
+      q14: {
+        title: "14. Implement cloneDeep()",
+        code: `// Implement cloneDeep()
+function cloneDeep(obj) {
+  if (obj === null || typeof obj !== "object") return obj;
+  const copy = Array.isArray(obj) ? [] : {};
+  for (let key in obj) {
+    copy[key] = cloneDeep(obj[key]);
+  }
+  return copy;
+}
+
+const original = { a: 1, b: { c: 2 } };
+const cloned = cloneDeep(original);
+cloned.b.c = 99;
+console.log(original, cloned);`
+      },
+      q15: {
+        title: "15. First non-repeating character",
+        code: `// First non-repeating character
+function firstUnique(str) {
+  const map = {};
+  for (let char of str) map[char] = (map[char] || 0) + 1;
+  return str.split('').find(char => map[char] === 1);
+}
+
+console.log(firstUnique("swiss"));`
+      }
+    };
+
+    const STORAGE_KEY = "jsPlaygroundQuestionsV1";
+
+    let questions = {};
+    let currentId = null;
+
+    const questionListEl = document.getElementById("question-list");
+    const textarea = document.getElementById("code-editor");
+    const outputEl = document.getElementById("output");
+    const questionTitleEl = document.getElementById("question-title");
+    const newQuestionTitleInput = document.getElementById("new-question-title");
+    const addQuestionBtn = document.getElementById("add-question-btn");
+
+    // Global snippet map (used for Tab expansion + hints)
+    const SNIPPETS = {
+      // logging
+      clg: "console.log($cursor);",
+
+      // array methods
+      map: ".map((item, index) => {\n  $cursor\n})",
+      filter: ".filter((item, index) => {\n  return $cursor;\n})",
+      find: ".find((item, index) => {\n  return $cursor;\n})",
+      forEach: ".forEach((item, index) => {\n  $cursor\n})",
+
+      // promises
+      then: ".then((res) => {\n  $cursor\n})",
+      catch: ".catch((err) => {\n  console.error(err);\n})",
+      finally: ".finally(() => {\n  $cursor\n})",
+
+      // arrow function
+      fn: "const name = ($cursor) => {\n  \n};",
+
+      // for-of loop
+      forof: "for (const item of $cursor) {\n  \n}"
+    };
+
+    // Snippet expansion helper
+    function expandSnippet(cm) {
+      const cursor = cm.getCursor();
+      const token = cm.getTokenAt(cursor);
+      const word = token.string;
+
+      if (!SNIPPETS[word]) return false;
+
+      const snippet = SNIPPETS[word];
+      const from = { line: cursor.line, ch: token.start };
+      const to = { line: cursor.line, ch: token.end };
+
+      const text = snippet.replace("$cursor", "");
+      cm.replaceRange(text, from, to);
+
+      const cursorIndex = snippet.indexOf("$cursor");
+      if (cursorIndex >= 0) {
+        const before = snippet.slice(0, cursorIndex).replace(/\r\n|\r|\n/g, "\n");
+        const lines = before.split("\n");
+        const lineOffset = lines.length - 1;
+        const chOffset = lines[lines.length - 1].length;
+
+        cm.setCursor({
+          line: from.line + lineOffset,
+          ch: (lineOffset === 0 ? from.ch : 0) + chOffset
+        });
+      }
+
+      return true;
+    }
+
+    // Custom hint provider for JS + our snippets
+    CodeMirror.registerHelper("hint", "javascript", function (cm) {
+      const cursor = cm.getCursor();
+      const token = cm.getTokenAt(cursor);
+
+      const start = token.start;
+      const end = cursor.ch;
+      const currentWord = token.string.slice(0, end - start);
+
+      const allWords = [
+        // snippets
+        ...Object.keys(SNIPPETS),
+
+        // common JS globals / methods
+        "console", "console.log", "console.error",
+        "map", "filter", "reduce", "forEach", "find",
+        "some", "every", "includes", "push", "pop",
+        "Promise", "setTimeout", "setInterval",
+        "Object.keys", "Object.values"
+      ];
+
+      const list = [];
+      const seen = {};
+
+      allWords.forEach((w) => {
+        if (!currentWord || w.startsWith(currentWord)) {
+          if (!seen[w]) {
+            list.push(w);
+            seen[w] = true;
+          }
+        }
+      });
+
+      return {
+        list,
+        from: CodeMirror.Pos(cursor.line, start),
+        to: CodeMirror.Pos(cursor.line, end)
+      };
+    });
+
+    // Initialize CodeMirror
+    const editor = CodeMirror.fromTextArea(textarea, {
+      mode: "javascript",
+      lineNumbers: true,
+      theme: "dracula",
+      tabSize: 2,
+      indentUnit: 2,
+      lineWrapping: true,
+      autoCloseBrackets: true,
+      matchBrackets: true,
+      extraKeys: {
+        "Tab": function (cm) {
+          // first try snippet expansion, then fallback to Tab
+          if (!expandSnippet(cm)) {
+            cm.execCommand("insertTab");
+          }
+        },
+        "Ctrl-Space": "autocomplete"
+      }
+    });
+
+    // Auto show hint when typing letters or '.'
+    editor.on("inputRead", function (cm, change) {
+      if (!change.text || !change.text[0]) return;
+      const ch = change.text[0];
+      if (/[a-zA-Z.]/.test(ch)) {
+        cm.showHint({ completeSingle: false });
+      }
+    });
+
+    function loadQuestions() {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved) {
+        try {
+          questions = JSON.parse(saved);
+        } catch {
+          questions = { ...defaultQuestions };
+        }
+      } else {
+        questions = { ...defaultQuestions };
+      }
+    }
+
+    function saveQuestions() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(questions));
+    }
+
+    function renderQuestionList() {
+      questionListEl.innerHTML = "";
+
+      Object.keys(questions).forEach((id) => {
+        const q = questions[id];
+        const div = document.createElement("div");
+        div.className = "question-link" + (id === currentId ? " active" : "");
+        div.textContent = q.title;
+        div.dataset.id = id;
+        div.addEventListener("click", () => {
+          selectQuestion(id);
+        });
+        questionListEl.appendChild(div);
+      });
+    }
+
+    function selectQuestion(id) {
+      if (currentId && questions[currentId]) {
+        questions[currentId].code = editor.getValue();
+        saveQuestions();
+      }
+
+      currentId = id;
+      const q = questions[id];
+      editor.setValue(q.code || "");
+      questionTitleEl.textContent = q.title;
+      clearOutput();
+      renderQuestionList();
+    }
+
+    function appendOutput(text, type = "log") {
+      const div = document.createElement("div");
+      div.className = type === "error" ? "error" : "log";
+      div.textContent = text;
+      outputEl.appendChild(div);
+      outputEl.scrollTop = outputEl.scrollHeight;
+    }
+
+    function clearOutput() {
+      outputEl.innerHTML = '<div class="output-title">Console output:</div>';
+    }
+
+    function runCurrentCode() {
+      if (!currentId) return;
+
+      questions[currentId].code = editor.getValue();
+      saveQuestions();
+
+      clearOutput();
+      const userCode = editor.getValue();
+
+      const originalConsoleLog = console.log;
+      const originalConsoleError = console.error;
+
+      console.log = (...args) => {
+        appendOutput(args.map(a => String(a)).join(" "));
+        originalConsoleLog.apply(console, args);
+      };
+
+      console.error = (...args) => {
+        appendOutput(args.map(a => String(a)).join(" "), "error");
+        originalConsoleError.apply(console, args);
+      };
+
+      try {
+        // eslint-disable-next-line no-eval
+        const result = eval(userCode);
+        if (result !== undefined) {
+          appendOutput(String(result));
+        }
+      } catch (err) {
+        appendOutput("Error: " + err.message, "error");
+      } finally {
+        console.log = originalConsoleLog;
+        console.error = originalConsoleError;
+      }
+    }
+
+    // Add new custom question
+    addQuestionBtn.addEventListener("click", () => {
+      const title = newQuestionTitleInput.value.trim();
+      if (!title) return;
+
+      const id = "custom-" + Date.now();
+
+      questions[id] = {
+        title,
+        code: `// ${title}\n// Write your solution here\n`
+      };
+
+      saveQuestions();
+      newQuestionTitleInput.value = "";
+      currentId = id;
+      editor.setValue(questions[id].code);
+      questionTitleEl.textContent = questions[id].title;
+      clearOutput();
+      renderQuestionList();
+    });
+
+    // Buttons
+    document.getElementById("run-btn").addEventListener("click", runCurrentCode);
+    document.getElementById("clear-output-btn").addEventListener("click", clearOutput);
+
+    // Keyboard shortcut: Ctrl+Enter
+    document.addEventListener("keydown", (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
+        runCurrentCode();
+      }
+    });
+
+    // Drag-to-resize
+    const dragbar = document.getElementById("dragbar");
+    const editorPane = document.querySelector(".editor-pane");
+    const consolePane = document.querySelector(".console-pane");
+
+    if (dragbar && editorPane && consolePane) {
+      dragbar.addEventListener("mousedown", function (e) {
+        e.preventDefault();
+        document.addEventListener("mousemove", resize, false);
+        document.addEventListener("mouseup", stopResize, false);
+      });
+
+      function resize(e) {
+        const container = dragbar.parentElement;
+        const totalWidth = container.offsetWidth;
+        const offsetLeft = container.getBoundingClientRect().left;
+        const newLeftWidth = e.clientX - offsetLeft;
+
+        if (newLeftWidth > 200 && newLeftWidth < totalWidth - 150) {
+          editorPane.style.width = newLeftWidth + "px";
+          consolePane.style.width = (totalWidth - newLeftWidth - dragbar.offsetWidth) + "px";
+        }
+      }
+
+      function stopResize() {
+        document.removeEventListener("mousemove", resize, false);
+        document.removeEventListener("mouseup", stopResize, false);
+      }
+    }
+
+    // Init
+    loadQuestions();
+    const firstId = Object.keys(questions)[0];
+    if (firstId) {
+      currentId = firstId;
+      editor.setValue(questions[firstId].code);
+      questionTitleEl.textContent = questions[firstId].title;
+    }
+    renderQuestionList();
+    clearOutput();
+  </script>
+</body>
+</html>

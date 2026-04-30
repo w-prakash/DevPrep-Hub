@@ -1,0 +1,581 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>TypeScript / Angular Playground</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <!-- CodeMirror CSS -->
+  <link
+    rel="stylesheet"
+    href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.css"
+  />
+  <link
+    rel="stylesheet"
+    href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/theme/dracula.min.css"
+  />
+
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: #121212;
+      color: #eee;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    header {
+      padding: 12px 20px;
+      background: #1e1e1e;
+      border-bottom: 1px solid #333;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    header h1 {
+      margin: 0;
+      font-size: 18px;
+    }
+
+    header small {
+      opacity: 0.8;
+      font-size: 12px;
+    }
+
+    .layout {
+      flex: 1;
+      display: flex;
+      min-height: 0;
+    }
+
+    .sidebar {
+      width: 260px;
+      background: #181818;
+      border-right: 1px solid #333;
+      padding: 12px;
+      overflow-y: auto;
+    }
+
+    .sidebar h2 {
+      font-size: 13px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #aaa;
+      margin-top: 0;
+      margin-bottom: 10px;
+    }
+
+    .question-link {
+      font-size: 13px;
+      padding: 6px 8px;
+      margin-bottom: 4px;
+      border-radius: 4px;
+      cursor: pointer;
+      color: #f5f5f5;
+    }
+
+    .question-link:hover {
+      background: #262626;
+    }
+
+    .question-link.active {
+      background: #dd0031;
+      color: #fff;
+    }
+
+    .main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    .editor-header {
+      padding: 8px 12px;
+      background: #181818;
+      border-bottom: 1px solid #333;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13px;
+    }
+
+    .editor-header span {
+      opacity: 0.85;
+    }
+
+    .editor-buttons {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .btn {
+      padding: 6px 12px;
+      border-radius: 4px;
+      border: none;
+      font-size: 13px;
+      cursor: pointer;
+    }
+
+    .btn-run {
+      background: #00c853;
+      color: #fff;
+    }
+
+    .btn-run:hover {
+      background: #00a744;
+    }
+
+    .btn-clear {
+      background: #424242;
+      color: #f5f5f5;
+    }
+
+    .btn-clear:hover {
+      background: #555;
+    }
+
+    .editor-container {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .CodeMirror {
+      height: 100%;
+      font-size: 14px;
+    }
+
+    .output {
+      height: 160px;
+      background: #0b0b0b;
+      border-top: 1px solid #333;
+      padding: 8px 10px;
+      font-family: monospace;
+      font-size: 13px;
+      overflow-y: auto;
+      white-space: pre-wrap;
+    }
+
+    .output-title {
+      font-size: 12px;
+      color: #aaa;
+      margin-bottom: 4px;
+    }
+
+    .log {
+      color: #e0e0e0;
+    }
+
+    .error {
+      color: #ff5252;
+    }
+
+    @media (max-width: 768px) {
+      .layout {
+        flex-direction: column;
+      }
+      .sidebar {
+        width: 100%;
+        border-right: none;
+        border-bottom: 1px solid #333;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px;
+      }
+      .question-link {
+        flex: 1 1 calc(50% - 4px);
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>TypeScript / Angular Coding Playground</h1>
+      <small>Practice TS, RxJS and Angular-style patterns</small>
+    </div>
+  </header>
+
+  <div class="layout">
+    <!-- LEFT: Question list -->
+    <aside class="sidebar">
+      <h2>Questions</h2>
+      <div class="question-link active" data-id="q1">1. Interface & type alias</div>
+      <div class="question-link" data-id="q2">2. Generics & ApiResponse&lt;T&gt;</div>
+      <div class="question-link" data-id="q3">3. Union types & narrowing</div>
+      <div class="question-link" data-id="q4">4. RxJS map/filter</div>
+      <div class="question-link" data-id="q5">5. RxJS switchMap flow</div>
+      <div class="question-link" data-id="q6">6. Angular-style service class</div>
+      <div class="question-link" data-id="q7">7. Angular-style component logic</div>
+      <div class="question-link" data-id="q8">8. Simple NgRx-style reducer</div>
+      <div class="question-link" data-id="q9">9. Type-safe configuration</div>
+      <div class="question-link" data-id="q10">10. Utility type (Pick/Omit)</div>
+    </aside>
+
+    <!-- RIGHT: Editor + Output -->
+    <main class="main">
+      <div class="editor-header">
+        <span id="question-title">1. Define interface & type alias for a User</span>
+        <div class="editor-buttons">
+          <button class="btn btn-run" id="run-btn">Run (Ctrl+Enter)</button>
+          <button class="btn btn-clear" id="clear-output-btn">Clear Output</button>
+        </div>
+      </div>
+
+      <div class="editor-container">
+        <textarea id="code-editor"></textarea>
+        <div class="output" id="output">
+          <div class="output-title">Console output:</div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- CodeMirror JS -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/javascript/javascript.min.js"></script>
+
+  <!-- TypeScript compiler in browser -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/typescript/5.6.3/typescript.min.js"></script>
+
+  <!-- RxJS UMD (for RxJS questions) -->
+  <script src="https://unpkg.com/rxjs@7/dist/bundles/rxjs.umd.min.js"></script>
+
+  <script>
+    // Short alias for rxjs globals (for runtime)
+    const { of, from, map, filter, switchMap, tap } = rxjs;
+
+    // TS starter snippets
+    const snippets = {
+      q1: `// 1. Define an interface & type alias for a User
+
+interface User {
+  id: number;
+  name: string;
+  email?: string;
+}
+
+type UserId = number | string;
+
+const u: User = { id: 1, name: "Bhavesh" };
+const id: UserId = "USR-100";
+
+console.log(u);
+console.log("UserId:", id);`,
+
+      q2: `// 2. Generics & ApiResponse<T>
+
+interface ApiResponse<T> {
+  data: T;
+  status: number;
+  error?: string;
+}
+
+interface Product {
+  id: number;
+  name: string;
+  price: number;
+}
+
+function handleResponse<T>(res: ApiResponse<T>) {
+  if (res.error) {
+    console.error("Error:", res.error);
+  } else {
+    console.log("Status:", res.status);
+    console.log("Data:", res.data);
+  }
+}
+
+const response: ApiResponse<Product> = {
+  data: { id: 1, name: "Shirt", price: 999 },
+  status: 200
+};
+
+handleResponse(response);`,
+
+      q3: `// 3. Union types & narrowing
+
+type Result = string | number;
+
+function formatResult(value: Result): string {
+  if (typeof value === "string") {
+    return "String value: " + value.toUpperCase();
+  }
+  return "Number value: " + value.toFixed(2);
+}
+
+console.log(formatResult("hello"));
+console.log(formatResult(42.1234));`,
+
+      q4: `// 4. RxJS map/filter pipeline
+// Using rxjs UMD: of, map, filter
+
+const numbers$ = of(1, 2, 3, 4, 5, 6);
+
+numbers$
+  .pipe(
+    filter(n => n % 2 === 0),
+    map(n => n * 10)
+  )
+  .subscribe(value => console.log("Even * 10:", value));`,
+
+      q5: `// 5. RxJS switchMap flow (simulate HTTP call)
+
+function fakeHttp(id: number) {
+  return of({ id, name: "Item " + id }).pipe(
+    tap(() => console.log("HTTP call for id:", id))
+  );
+}
+
+const ids$ = of(1, 2, 3);
+
+ids$
+  .pipe(
+    switchMap(id => fakeHttp(id))
+  )
+  .subscribe(result => console.log("Result:", result));`,
+
+      q6: `// 6. Angular-style service class (no actual Angular runtime)
+// Just TS class design
+
+interface Logger {
+  log(message: string): void;
+}
+
+class ConsoleLogger implements Logger {
+  log(message: string) {
+    console.log("[LOG]", message);
+  }
+}
+
+class UserService {
+  constructor(private logger: Logger) {}
+
+  getUser(id: number) {
+    this.logger.log("Fetching user " + id);
+    return { id, name: "User " + id };
+  }
+}
+
+const logger = new ConsoleLogger();
+const userService = new UserService(logger);
+
+console.log(userService.getUser(10));`,
+
+      q7: `// 7. Angular-style component logic (no template, just TS)
+
+class EventEmitter<T> {
+  private listeners: ((value: T) => void)[] = [];
+
+  emit(value: T) {
+    this.listeners.forEach(fn => fn(value));
+  }
+
+  subscribe(fn: (value: T) => void) {
+    this.listeners.push(fn);
+  }
+}
+
+class CounterComponent {
+  value = 0;
+  valueChange = new EventEmitter<number>();
+
+  increment() {
+    this.value++;
+    this.valueChange.emit(this.value);
+  }
+}
+
+const cmp = new CounterComponent();
+cmp.valueChange.subscribe(v => console.log("Counter updated:", v));
+
+cmp.increment();
+cmp.increment();`,
+
+      q8: `// 8. Simple NgRx-style reducer
+
+interface CounterState {
+  value: number;
+}
+
+type CounterAction =
+  | { type: "increment" }
+  | { type: "decrement" }
+  | { type: "reset" };
+
+function counterReducer(state: CounterState, action: CounterAction): CounterState {
+  switch (action.type) {
+    case "increment": return { value: state.value + 1 };
+    case "decrement": return { value: state.value - 1 };
+    case "reset": return { value: 0 };
+    default: return state;
+  }
+}
+
+let state: CounterState = { value: 0 };
+state = counterReducer(state, { type: "increment" });
+state = counterReducer(state, { type: "increment" });
+state = counterReducer(state, { type: "decrement" });
+
+console.log("Final state:", state);`,
+
+      q9: `// 9. Type-safe configuration object
+
+interface AppConfig {
+  apiBaseUrl: string;
+  featureFlags: {
+    newCheckout: boolean;
+    showBetaBanner: boolean;
+  };
+  retryCount: number;
+}
+
+const config: AppConfig = {
+  apiBaseUrl: "https://api.example.com",
+  featureFlags: {
+    newCheckout: true,
+    showBetaBanner: false
+  },
+  retryCount: 3
+};
+
+console.log(config);`,
+
+      q10: `// 10. Utility types (Pick, Omit, Partial)
+
+interface User {
+  id: number;
+  name: string;
+  email: string;
+  isAdmin: boolean;
+}
+
+type UserSummary = Pick<User, "id" | "name">;
+type UserUpdate = Partial<Omit<User, "id">>;
+
+const summary: UserSummary = { id: 1, name: "Bhavesh" };
+
+const update: UserUpdate = {
+  name: "Bhavesh W",
+  isAdmin: true
+};
+
+console.log(summary);
+console.log(update);`
+    };
+
+    const questionTitles = {
+      q1: "1. Define interface & type alias for a User",
+      q2: "2. Create a generic ApiResponse<T> and use it",
+      q3: "3. Use union types & narrowing in a formatter",
+      q4: "4. Build a RxJS map/filter pipeline",
+      q5: "5. Use switchMap for dependent async calls",
+      q6: "6. Design an Angular-style service class",
+      q7: "7. Implement Angular-style component logic with EventEmitter",
+      q8: "8. Write a simple NgRx-style reducer",
+      q9: "9. Design a type-safe configuration object",
+      q10: "10. Use TS utility types (Pick, Omit, Partial)"
+    };
+
+    const textarea = document.getElementById("code-editor");
+    const outputEl = document.getElementById("output");
+    const questionTitleEl = document.getElementById("question-title");
+
+    // Initialize CodeMirror for TypeScript (using JS mode with typescript flag)
+    const editor = CodeMirror.fromTextArea(textarea, {
+      mode: { name: "javascript", typescript: true },
+      lineNumbers: true,
+      theme: "dracula",
+      tabSize: 2,
+      indentUnit: 2,
+      lineWrapping: true,
+    });
+
+    function appendOutput(text, type = "log") {
+      const div = document.createElement("div");
+      div.className = type === "error" ? "error" : "log";
+      div.textContent = text;
+      outputEl.appendChild(div);
+      outputEl.scrollTop = outputEl.scrollHeight;
+    }
+
+    function clearOutput() {
+      outputEl.innerHTML = '<div class="output-title">Console output:</div>';
+    }
+
+    function runCurrentCode() {
+      clearOutput();
+      const tsCode = editor.getValue();
+
+      // Transpile TS -> JS using TypeScript compiler
+      const jsCode = ts.transpile(tsCode, {
+        module: ts.ModuleKind.None,
+        target: ts.ScriptTarget.ES2017,
+      });
+
+      const originalConsoleLog = console.log;
+      const originalConsoleError = console.error;
+
+      console.log = (...args) => {
+        appendOutput(args.map(a => String(a)).join(" "));
+        originalConsoleLog.apply(console, args);
+      };
+
+      console.error = (...args) => {
+        appendOutput(args.map(a => String(a)).join(" "), "error");
+        originalConsoleError.apply(console, args);
+      };
+
+      try {
+        // eslint-disable-next-line no-eval
+        const result = eval(jsCode);
+        if (result !== undefined) {
+          appendOutput(String(result));
+        }
+      } catch (err) {
+        appendOutput("Error: " + err.message, "error");
+      } finally {
+        console.log = originalConsoleLog;
+        console.error = originalConsoleError;
+      }
+    }
+
+    // Initial load
+    editor.setValue(snippets.q1);
+
+    // Sidebar click handler
+    document.querySelectorAll(".question-link").forEach(link => {
+      link.addEventListener("click", () => {
+        document.querySelectorAll(".question-link").forEach(l => l.classList.remove("active"));
+        link.classList.add("active");
+
+        const id = link.getAttribute("data-id");
+        editor.setValue(snippets[id] || "");
+        questionTitleEl.textContent = questionTitles[id] || "";
+        clearOutput();
+      });
+    });
+
+    // Buttons
+    document.getElementById("run-btn").addEventListener("click", runCurrentCode);
+    document.getElementById("clear-output-btn").addEventListener("click", clearOutput);
+
+    // Shortcut: Ctrl+Enter / Cmd+Enter
+    document.addEventListener("keydown", (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
+        runCurrentCode();
+      }
+    });
+  </script>
+</body>
+</html>
